@@ -5,20 +5,20 @@
 #include "main.h"
 #include "constante.h"
 
-#define INPUT_LEN 16                  /* size of the menu input buffer */
+#define INPUT_LEN 16                  /* taille du buffer de saisie du menu */
 
-/* Chart geometry */
-#define MAX_BINS (AGE_MAX / 2 + 1)    /* the smallest bin size is 2 years */
-#define CHART_HEIGHT 20               /* number of text rows of the plot area */
-#define CHART_MAX_WIDTH 100           /* target width of the plot area (chars) */
-#define LABEL_ROWS 5                  /* a y-axis label every 5 rows */
+/* Dimensions du graphique */
+#define MAX_BINS (AGE_MAX / 2 + 1)    /* la plus petite tranche fait 2 ans */
+#define CHART_HEIGHT 20               /* nombre de lignes de texte de la zone de tracage */
+#define CHART_MAX_WIDTH 100           /* largeur visee de la zone de tracage (caracteres) */
+#define LABEL_ROWS 5                  /* une graduation de l'axe y toutes les 5 lignes */
 #define NB_NICE_STEPS 13
 
-/* Age bins (in years) selectable from the menu */
+/* Tailles de tranches d'age (en annees) au choix dans le menu */
 #define NB_BIN_SIZES 3
-#define DEFAULT_BIN_INDEX 1           /* 5 years */
+#define DEFAULT_BIN_INDEX 1           /* 5 ans */
 
-/* Result of reading an integer field */
+/* Resultat de la lecture d'un champ entier */
 #define FIELD_OK      0
 #define FIELD_EMPTY   1
 #define FIELD_INVALID 2
@@ -26,21 +26,21 @@
 char *AGE_TYPE_NAMES[NB_USER_TYPES]  = {"Conducteur", "Passager", "Pieton"};
 char *AGE_GENDER_NAMES[NB_GENDERS]   = {"Homme", "Femme", "Non releve"};
 
-/* Background colors: a bar is drawn with colored spaces (pure ASCII) */
+/* Couleurs de fond : une barre est dessinee avec des espaces colores (ASCII pur) */
 char *AGE_TYPE_COLORS[NB_USER_TYPES]  = {ANSI_BG_GREEN, ANSI_BG_YELLOW, ANSI_BG_RED};
 char *AGE_GENDER_COLORS[NB_GENDERS]   = {ANSI_BG_BLUE, ANSI_BG_MAGENTA, ANSI_BG_WHITE};
 
 int   AGE_BIN_SIZES[NB_BIN_SIZES]    = {2, 5, 10};
 char *AGE_BIN_NAMES[NB_BIN_SIZES]    = {"2 ans", "5 ans", "10 ans"};
 
-/* Candidate values for a quarter of the y axis (in %) */
+/* Valeurs possibles pour un quart de l'axe y (en %) */
 double AGE_NICE_STEPS[NB_NICE_STEPS] = {0.1, 0.2, 0.25, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 10, 25};
 
 /* ------------------------------------------------------------------ */
-/*  Reading and storing the data                                      */
+/*  Lecture et stockage des donnees                                   */
 /* ------------------------------------------------------------------ */
 
-/* Prints an error message (with the line number if known) and exits. */
+/* Affiche un message d'erreur (avec le numero de ligne si connu) et arrete le programme. */
 void age_fatal_error(char *message, char *value, char *hint, int line_number){
     fprintf(stderr, "\n  " ANSI_BOLD ANSI_BG_RED ANSI_BRIGHT_WHITE);
     fprintf(stderr, "  ERREUR : le mode AGE_DATA s'arrete                        ");
@@ -65,7 +65,7 @@ void age_fatal_error(char *message, char *value, char *hint, int line_number){
     exit(1);
 }
 
-/* Reads an integer from a text field. */
+/* Lit un entier a partir d'un champ de texte. */
 int age_read_int_field(char *field, int *value){
     int i = 0;
     int sign = 1;
@@ -98,8 +98,8 @@ int age_read_int_field(char *field, int *value){
     return FIELD_OK;
 }
 
-/* Looks for the node of an age in the list (sorted by decreasing age),
-   creates it at the right place if it does not exist. */
+/* Cherche le maillon d'un age dans la liste (triee par age decroissant),
+   et le cree a la bonne place s'il n'existe pas. */
 AgeNode *age_find_or_create_node(AgeNode *head, int age){
     AgeNode *previous = NULL;
     AgeNode *current = head;
@@ -137,7 +137,7 @@ AgeNode *age_find_or_create_node(AgeNode *head, int age){
     return head;
 }
 
-/* Frees the whole list. */
+/* Libere toute la liste. */
 void age_free_list(AgeNode *head){
     while (head != NULL) {
         AgeNode *next = head->next;
@@ -146,7 +146,7 @@ void age_free_list(AgeNode *head){
     }
 }
 
-/* Splits a line in place on ';'. Returns the number of fields. */
+/* Decoupe une ligne sur place a chaque ';'. Renvoie le nombre de champs. */
 int age_split_line(char *line, char *fields[NB_CSV_FIELDS]){
     int n = 1;
     int i = 0;
@@ -160,8 +160,8 @@ int age_split_line(char *line, char *fields[NB_CSV_FIELDS]){
         }
         i++;
     }
-    /* we leave the loop after the 9th field while a ';' followed it:
-       there are too many columns */
+    /* on sort de la boucle apres le 9e champ alors qu'un ';' le suivait :
+       il y a trop de colonnes */
     while (line[i] != '\0') {
         if (line[i] == ';') {
             return n + 1;
@@ -171,7 +171,7 @@ int age_split_line(char *line, char *fields[NB_CSV_FIELDS]){
     return n;
 }
 
-/* Processes one data line and updates the list. */
+/* Traite une ligne de donnees et met a jour la liste. */
 AgeNode *age_process_line(AgeNode *head, char *line, int line_number){
     char *fields[NB_CSV_FIELDS];
     int year = 0, birth_year = 0, user_type = 0, gender = 0;
@@ -181,7 +181,7 @@ AgeNode *age_process_line(AgeNode *head, char *line, int line_number){
                         "chaque ligne doit contenir 9 valeurs separees par des ';'.", line_number);
     }
 
-    /* Column 0: year, 4: user_type, 6: gender, 7: birth_year */
+    /* Colonne 0 : year, 4 : user_type, 6 : gender, 7 : birth_year */
     if (age_read_int_field(fields[0], &year) != FIELD_OK) {
         age_fatal_error("annee de l'accident (year) invalide.", fields[0],
                         "la 1re colonne doit contenir une annee, par exemple 2005.", line_number);
@@ -201,19 +201,19 @@ AgeNode *age_process_line(AgeNode *head, char *line, int line_number){
                         "la 8e colonne doit contenir une annee, par exemple 1976.", line_number);
     }
 
-    /* Data unusable for the chart: the line is ignored */
+    /* Donnee inutilisable pour le graphique : la ligne est ignoree */
     if (birth_result != FIELD_OK || user_type < 1 || user_type > NB_USER_TYPES) {
         return head;
     }
 
-    /* Impossible age: ignored. This also protects the unsigned char
-       of AgeNode (an age of 256 would silently become 0). */
+    /* Age impossible : ligne ignoree. Cela protege aussi le unsigned char
+       de AgeNode (un age de 256 deviendrait silencieusement 0). */
     int age = year - birth_year;
     if (age < 0 || age > AGE_MAX) {
         return head;
     }
 
-    /* gender: 1 = male, 2 = female, anything else = unknown */
+    /* genre : 1 = homme, 2 = femme, autre valeur = inconnu */
     int gender_index = NB_GENDERS - 1;
     if (gender_result == FIELD_OK && (gender == 1 || gender == 2)) {
         gender_index = gender - 1;
@@ -230,7 +230,7 @@ AgeNode *age_process_line(AgeNode *head, char *line, int line_number){
     return head;
 }
 
-/* Loads the whole CSV file into the linked list. */
+/* Charge tout le fichier CSV dans la liste chainee. */
 AgeNode *age_load_data(char *file){
     FILE *f = fopen(file, "r");
     if (f == NULL) {
@@ -242,7 +242,7 @@ AgeNode *age_load_data(char *file){
     int line_number = 0;
     AgeNode *head = NULL;
 
-    /* The header line is mandatory */
+    /* La ligne d'en-tete est obligatoire */
     if (fgets(line, MAX_LINE_LENGTH, f) == NULL) {
         age_fatal_error("le fichier est vide.", NULL,
                         "verifiez que vous avez donne le bon fichier CSV.", 0);
@@ -272,7 +272,7 @@ AgeNode *age_load_data(char *file){
         line[length] = '\0';
 
         if (length == 0) {
-            /* empty line */
+            /* ligne vide */
         } else {
             head = age_process_line(head, line, line_number);
         }
@@ -283,11 +283,11 @@ AgeNode *age_load_data(char *file){
 }
 
 /* ------------------------------------------------------------------ */
-/*  Computations                                                      */
+/*  Calculs                                                           */
 /* ------------------------------------------------------------------ */
 
-/* Adds up the counts of one age according to the filters
-   (-1 = no filter, otherwise index of the type / of the gender). */
+/* Additionne les effectifs d'un age selon les filtres
+   (-1 = pas de filtre, sinon indice du type / du genre). */
 void age_count(AgeNode *node, int type_filter, int gender_filter,
                int by_type[NB_USER_TYPES], int by_gender[NB_GENDERS]){
     for (int t = 0; t < NB_USER_TYPES; t++) {
@@ -308,9 +308,9 @@ void age_count(AgeNode *node, int type_filter, int gender_filter,
     }
 }
 
-/* Groups the ages into bins of bin_size years (bin b = ages from
-   b * bin_size to b * bin_size + bin_size - 1), applying the filters.
-   Returns the number of bins to display (last non-empty bin + 1). */
+/* Regroupe les ages en tranches de bin_size ans (tranche b = ages de
+   b * bin_size a b * bin_size + bin_size - 1), en appliquant les filtres.
+   Renvoie le nombre de tranches a afficher (derniere tranche non vide + 1). */
 int age_aggregate(AgeNode *head, int type_filter, int gender_filter, int bin_size,
                   int by_type[][NB_USER_TYPES], int by_gender[][NB_GENDERS]){
     int node_type[NB_USER_TYPES], node_gender[NB_GENDERS];
@@ -348,7 +348,7 @@ int age_aggregate(AgeNode *head, int type_filter, int gender_filter, int bin_siz
     return nb_bins;
 }
 
-/* Top of the y axis: a "nice" value (4 * a nice step) that is >= max_pct. */
+/* Haut de l'axe y : une valeur "ronde" (4 * un pas rond) superieure ou egale a max_pct. */
 double age_axis_top(double max_pct){
     for (int i = 0; i < NB_NICE_STEPS; i++) {
         if (4 * AGE_NICE_STEPS[i] >= max_pct) {
@@ -359,10 +359,10 @@ double age_axis_top(double max_pct){
 }
 
 /* ------------------------------------------------------------------ */
-/*  Display                                                           */
+/*  Affichage                                                         */
 /* ------------------------------------------------------------------ */
 
-/* Prints n spaces with the given background color. */
+/* Affiche n espaces avec la couleur de fond donnee. */
 void age_print_fill(char *color, int n){
     printf("%s", color);
     for (int i = 0; i < n; i++) {
@@ -371,7 +371,7 @@ void age_print_fill(char *color, int n){
     printf(ANSI_RESET);
 }
 
-/* Prints n empty characters ('.' in dim color on a grid row). */
+/* Affiche n caracteres vides ('.' en couleur attenuee sur une ligne de grille). */
 void age_print_empty(int n, int grid){
     if (grid == 1) {
         printf(ANSI_DIM);
@@ -386,7 +386,7 @@ void age_print_empty(int n, int grid){
     }
 }
 
-/* Prints the active settings. */
+/* Affiche les reglages actifs. */
 void age_print_settings(int type_filter, int gender_filter, int bin_size){
     char *type_name = "tous";
     char *gender_name = "tous";
@@ -401,7 +401,7 @@ void age_print_settings(int type_filter, int gender_filter, int bin_size){
            type_name, gender_name, bin_size);
 }
 
-/* Prints the legend: one colored square per series. */
+/* Affiche la legende : un carre colore par serie. */
 void age_print_legend(char *colors[], char *names[], int series){
     printf("  Legende : ");
     for (int s = 0; s < series; s++) {
@@ -411,20 +411,20 @@ void age_print_legend(char *colors[], char *names[], int series){
     printf("\n");
 }
 
-/* Prints a warning message in yellow, well visible. */
+/* Affiche un message d'avertissement en jaune, bien visible. */
 void age_print_warning(char *message){
     printf(ANSI_BOLD ANSI_BRIGHT_YELLOW "  /!\\ %s" ANSI_RESET "\n", message);
 }
 
-/* Draws a bar chart: ages on the x axis, percentage on the y axis.
-   pct[b][s] = percentage of the selected population for bin b, series s.
-   The series are side by side in each age bin. */
+/* Dessine un graphique en barres : ages en abscisse, pourcentage en ordonnee.
+   pct[b][s] = pourcentage de la population selectionnee pour la tranche b, serie s.
+   Les series sont cote a cote dans chaque tranche d'age. */
 void age_draw_chart(double pct[][NB_USER_TYPES], int nb_bins, int bin_size,
                     int series, char *colors[]){
     int height[MAX_BINS][NB_USER_TYPES];
     double max = 0;
 
-    /* y scale */
+    /* echelle y */
     for (int b = 0; b < nb_bins; b++) {
         for (int s = 0; s < series; s++) {
             if (pct[b][s] > max) {
@@ -433,20 +433,20 @@ void age_draw_chart(double pct[][NB_USER_TYPES], int nb_bins, int bin_size,
         }
     }
     double top  = age_axis_top(max);
-    double step = top / CHART_HEIGHT;   /* percentage represented by one row */
+    double step = top / CHART_HEIGHT;   /* pourcentage represente par une ligne */
 
-    /* height (in rows) of every bar */
+    /* hauteur (en lignes) de chaque barre */
     for (int b = 0; b < nb_bins; b++) {
         for (int s = 0; s < series; s++) {
             height[b][s] = (int)(pct[b][s] / step + 0.5);
-            /* a non-empty bar is always at least one row high */
+            /* une barre non vide fait toujours au moins une ligne */
             if (pct[b][s] > 0 && height[b][s] == 0) {
                 height[b][s] = 1;
             }
         }
     }
 
-    /* width of a bin: bars thickness (th) and gap between bins */
+    /* largeur d'une tranche : epaisseur des barres (th) et espace entre tranches */
     int room = CHART_MAX_WIDTH / nb_bins;
     int gap  = 1;
     int th = (room - gap) / series;
@@ -458,13 +458,13 @@ void age_draw_chart(double pct[][NB_USER_TYPES], int nb_bins, int bin_size,
     }
     int cell = series * th + gap;
 
-    /* very wide chart: advice to the user */
+    /* graphique tres large : conseil a l'utilisateur */
     if (11 + nb_bins * cell > 120) {
         age_print_warning("Graphique tres large : agrandissez le terminal ou choisissez des tranches plus grandes (option 5).");
         printf("\n");
     }
 
-    /* plot area, from the top row to the bottom row */
+    /* zone de tracage, de la ligne du haut a la ligne du bas */
     for (int r = CHART_HEIGHT; r >= 1; r--) {
         int grid = 0;
         if (r % LABEL_ROWS == 0) {
@@ -486,15 +486,15 @@ void age_draw_chart(double pct[][NB_USER_TYPES], int nb_bins, int bin_size,
         printf("\n");
     }
 
-    /* x axis */
+    /* axe x */
     printf("    0.00%% +");
     for (int i = 0; i < nb_bins * cell; i++) {
         printf("-");
     }
     printf("\n");
 
-    /* x labels: start age of the bin, every k bins (multiple of 10 years,
-       and wide enough to avoid overlapping) */
+    /* etiquettes x : age de debut de la tranche, toutes les k tranches (multiple de 10 ans,
+       et assez espacees pour ne pas se chevaucher) */
     int k = (4 + cell - 1) / cell;
     while ((k * bin_size) % 10 != 0) {
         k++;
@@ -523,12 +523,12 @@ void age_draw_chart(double pct[][NB_USER_TYPES], int nb_bins, int bin_size,
     printf(ANSI_BOLD "Age (ans)" ANSI_RESET "\n");
 }
 
-/* Prints "20-24 ans" for bin b. */
+/* Affiche "20-24 ans" pour la tranche b. */
 void age_print_bin_range(int b, int bin_size){
     printf("%d-%d ans", b * bin_size, b * bin_size + bin_size - 1);
 }
 
-/* Prints the number of people of each series for every age bin. */
+/* Affiche le nombre de personnes de chaque serie pour chaque tranche d'age. */
 void age_print_table(int counts[][NB_USER_TYPES], int nb_bins, int bin_size,
                      int series, char *names[]){
     printf("  " ANSI_BOLD "Tranche d'age  ");
@@ -560,8 +560,8 @@ void age_print_table(int counts[][NB_USER_TYPES], int nb_bins, int bin_size,
     }
 }
 
-/* Computes the mean age of the people of each displayed series.
-   index[s] = index of series s in the type (or gender) arrays. */
+/* Calcule l'age moyen des personnes de chaque serie affichee.
+   index[s] = indice de la serie s dans les tableaux des types (ou des genres). */
 void age_mean_ages(AgeNode *head, int type_filter, int gender_filter, int gender_mode,
                    int series, int index[], double mean_age[]){
     int by_type[NB_USER_TYPES], by_gender[NB_GENDERS];
@@ -595,15 +595,15 @@ void age_mean_ages(AgeNode *head, int type_filter, int gender_filter, int gender
     }
 }
 
-/* Chart by type of user (gender_mode = 0) or by gender (gender_mode = 1).
-   For each age bin, one bar per series, side by side.
-   Percentage = share of the bin and of the series in the selected
-   population. People whose gender is unknown are excluded for genders. */
+/* Graphique par type d'usager (gender_mode = 0) ou par genre (gender_mode = 1).
+   Pour chaque tranche d'age, une barre par serie, cote a cote.
+   Pourcentage = part de la tranche et de la serie dans la population
+   selectionnee. Les personnes dont le genre est inconnu sont exclues pour les genres. */
 void age_print_chart(AgeNode *head, int type_filter, int gender_filter, int bin_size, int gender_mode){
     int by_type[MAX_BINS][NB_USER_TYPES], by_gender[MAX_BINS][NB_GENDERS];
     int counts[MAX_BINS][NB_USER_TYPES];
     double pct[MAX_BINS][NB_USER_TYPES];
-    int index[NB_USER_TYPES];      /* displayed series: index in the arrays of names */
+    int index[NB_USER_TYPES];      /* series affichees : indice dans les tableaux de noms */
     char *names[NB_USER_TYPES];
     char *colors[NB_USER_TYPES];
     double mean_age[NB_USER_TYPES];
@@ -612,7 +612,7 @@ void age_print_chart(AgeNode *head, int type_filter, int gender_filter, int bin_
 
     int nb_bins = age_aggregate(head, type_filter, gender_filter, bin_size, by_type, by_gender);
 
-    /* series to display (a filtered series is not displayed) */
+    /* series a afficher (une serie filtree n'est pas affichee) */
     if (gender_mode == 0) {
         for (int t = 0; t < NB_USER_TYPES; t++) {
             if (type_filter < 0 || type_filter == t) {
@@ -636,7 +636,7 @@ void age_print_chart(AgeNode *head, int type_filter, int gender_filter, int bin_
         }
     }
 
-    /* number of people of every bin and every series */
+    /* nombre de personnes de chaque tranche et de chaque serie */
     for (int b = 0; b < nb_bins; b++) {
         for (int s = 0; s < series; s++) {
             counts[b][s] = by_type[b][index[s]];
@@ -646,7 +646,7 @@ void age_print_chart(AgeNode *head, int type_filter, int gender_filter, int bin_
             total = total + counts[b][s];
         }
     }
-    /* the last bins may only contain unknown genders */
+    /* les dernieres tranches peuvent ne contenir que des genres inconnus */
     int empty = 1;
     while (nb_bins > 0 && empty == 1) {
         for (int s = 0; s < series; s++) {
@@ -709,7 +709,7 @@ void age_print_chart(AgeNode *head, int type_filter, int gender_filter, int bin_
     age_print_legend(colors, names, series);
     printf("\n");
 
-    /* percentages and highest bar of every series */
+    /* pourcentages et barre la plus haute de chaque serie */
     int peak[NB_USER_TYPES];
     double peak_pct[NB_USER_TYPES];
     for (int s = 0; s < series; s++) {
@@ -740,20 +740,20 @@ void age_print_chart(AgeNode *head, int type_filter, int gender_filter, int bin_
 /*  Menu                                                              */
 /* ------------------------------------------------------------------ */
 
-/* Reads a line from the keyboard. Returns 0 at end of input (EOF). */
+/* Lit une ligne au clavier. Renvoie 0 en fin de saisie (EOF). */
 int age_read_input(char *buffer){
     if (scanf("%15s", buffer) != 1) {
         return 0;
     }
     int c = getchar();
     while (c != '\n' && c != EOF) {
-        /* we discard the rest of the line */
+        /* on jette le reste de la ligne */
         c = getchar();
     }
     return 1;
 }
 
-/* Prints the main menu. */
+/* Affiche le menu principal. */
 void age_print_menu(int type_filter, int gender_filter, int bin_size){
     printf(ANSI_BOLD ANSI_BRIGHT_RED);
     printf("\n  +===========================================+\n");
@@ -772,10 +772,10 @@ void age_print_menu(int type_filter, int gender_filter, int bin_size){
     fflush(stdout);
 }
 
-/* Asks the user to choose among nb options.
-   allow_none = 1 : option 0 means "no filter" and the function returns -1.
-   Otherwise the options are 1..nb. Returns the index of the chosen option,
-   or current if the input is invalid. */
+/* Demande a l'utilisateur de choisir parmi nb options.
+   allow_none = 1 : l'option 0 signifie "aucun filtre" et la fonction renvoie -1.
+   Sinon les options vont de 1 a nb. Renvoie l'indice de l'option choisie,
+   ou current si la saisie est invalide. */
 int age_ask_choice(char *title, char *names[], int nb, int current, int allow_none){
     char input[INPUT_LEN];
     int choice = 0;
@@ -803,7 +803,7 @@ int age_ask_choice(char *title, char *names[], int nb, int current, int allow_no
     return choice - 1;
 }
 
-/* AGE_DATA mode entry point. */
+/* Point d'entree du mode AGE_DATA. */
 void age_data(char *file){
     AgeNode *head = age_load_data(file);
     int type_filter = -1, gender_filter = -1;
@@ -825,7 +825,7 @@ void age_data(char *file){
             type_filter = age_ask_choice("Filtre sur le type d'usager :",
                                          AGE_TYPE_NAMES, NB_USER_TYPES, type_filter, 1);
         } else if (strcmp(input, "4") == 0) {
-            /* the 3rd gender (unknown) is not offered as a filter */
+            /* le 3e genre (inconnu) n'est pas propose comme filtre */
             gender_filter = age_ask_choice("Filtre sur le genre :",
                                            AGE_GENDER_NAMES, NB_GENDERS - 1, gender_filter, 1);
         } else if (strcmp(input, "5") == 0) {
