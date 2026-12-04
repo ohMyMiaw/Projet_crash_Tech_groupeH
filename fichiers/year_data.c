@@ -187,7 +187,7 @@ void load_year_data(const char *file_path){
     if (f == NULL) {
         // Probleme bloquant : sans fichier, YEAR_DATA ne peut rien faire.
         // On arrete le programme plutot que de continuer avec un tableau
-        fprintf(stderr, "FAUX !!!! : impossible d'ouvrir le fichier \"%s\".\n", file_path);
+        fprintf(stderr, "Fichier introuvable : impossible d'ouvrir le fichier \"%s\".\n", file_path);
         exit(EXIT_FAILURE);
     }
 
@@ -208,17 +208,20 @@ void display_year_stats(int year){
     YearStats *s = &years[index];
 
     printf(ANSI_BOLD ANSI_BRIGHT_CYAN);
-    printf("\n  --- Annee %d ---\n", year);
+    printf(" \n \n");
+    printf("                    Annee %d                 \n", year);
     printf(ANSI_RESET);
+    
 
     if (s->accident_count == 0) {
         printf("  Aucune donnee pour cette annee dans ce fichier.\n");
         return;
     }
-
-    printf("  Nombre d'accidents       : %d\n", s->accident_count);
-    printf("  Usagers indemnes         : %d\n", s->uninjured_count);
-    printf(ANSI_BRIGHT_RED "  Usagers tues             : %d\n" ANSI_RESET, s->fatality_count);
-    printf("  Blesses graves           : %d\n", s->serious_injury_count);
-    printf("  Blesses legers           : %d\n", s->minor_injury_count);
+    printf("  +===========================================+\n");
+    printf(ANSI_BOLD "  Nombre d'accidents       : %d\n" ANSI_RESET, s->accident_count);
+    printf(ANSI_BRIGHT_GREEN "  Usagers indemnes         : %d\n" ANSI_RESET, s->uninjured_count);
+    printf(ANSI_BLACK "  Usagers tues             : %d\n" ANSI_RESET, s->fatality_count);
+    printf(ANSI_BRIGHT_MAGENTA "  Blesses graves           : %d\n" ANSI_RESET, s->serious_injury_count);
+    printf(ANSI_YELLOW "  Blesses legers           : %d\n" ANSI_RESET, s->minor_injury_count);
+    printf("  +===========================================+\n");
 }
