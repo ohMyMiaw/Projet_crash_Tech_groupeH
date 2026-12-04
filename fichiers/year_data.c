@@ -7,6 +7,16 @@
 
 YearStats years[NB_YEARS];
 
+// Les 4 criteres sur lesquels on peut comparer les annees entre elles
+// (bonus : consulter la pire et la meilleure annee)
+enum {
+    METRIC_ACCIDENTS,
+    METRIC_FATALITIES,
+    METRIC_SERIOUS_INJURIES,
+    METRIC_MINOR_INJURIES,
+    NB_METRICS
+};
+
 
 //Affiche les statistiques pour une annee donnee, ou un message (claude ma dit c'est bien pour le compilateur)
 
@@ -18,6 +28,9 @@ int split_csv_fields(char *line, char *fields[]);
 long parse_field(const char *field, int *ok);
 void update_year_stats(int year, long collision_id, long severity);
 void process_line(char *line);
+long get_metric_value(const YearStats *stats, int metric);
+void find_best_worst_year(int metric, int *best_year, int *worst_year);
+void display_best_worst_year(void);
 
 
 
@@ -31,17 +44,17 @@ void process_line(char *line);
 void year_data(char *file_path){
     load_year_data(file_path);
 
-    printf(ANSI_BOLD ANSI_BRIGHT_RED);
+    printf(ANSI_BOLD); // Ajouter une couleur pour le cadran 
     printf("  +===========================================+\n");
     printf("  |                                           |\n");
     printf("  |    Quelle annee voulez-vous regarder ?    |\n");
     printf("  |                                           |\n");
-    printf("  |                                           |\n");
+    printf("  |      B : meilleure/pire annee (bonus)     |\n");
     printf("  |             X pour quitter                |\n");
     printf("  +===========================================+\n");
     printf(ANSI_RESET);
 
-    for (;;) {
+    while(1) {
         char input[8];
 
         printf("\nAnnee (%d-%d) ou X pour quitter : ", YEAR_MIN, YEAR_MAX);
@@ -52,6 +65,11 @@ void year_data(char *file_path){
 
         if (strcmp(input, "x") == 0 || strcmp(input, "X") == 0) {
             return;
+        }
+
+        if (strcmp(input, "b") == 0 || strcmp(input, "B") == 0) {
+            display_best_worst_year();
+            continue;
         }
 
         char *endptr;
@@ -223,5 +241,84 @@ void display_year_stats(int year){
     printf(ANSI_BLACK "  Usagers tues             : %d\n" ANSI_RESET, s->fatality_count);
     printf(ANSI_BRIGHT_MAGENTA "  Blesses graves           : %d\n" ANSI_RESET, s->serious_injury_count);
     printf(ANSI_YELLOW "  Blesses legers           : %d\n" ANSI_RESET, s->minor_injury_count);
+    printf("  +===========================================+\n");
+}
+
+// Renvoie, pour une annee donnee, la valeur du critere demande
+// (nombre d'accidents, de morts, de blesses graves ou de blesses legers)
+long get_metric_value(const YearStats *stats, int metric){
+    switch (metric) {
+        case METRIC_ACCIDENTS:
+            return stats->accident_count;
+        case METRIC_FATALITIES:
+            return stats->fatality_count;
+        case METRIC_SERIOUS_INJURIES:
+            return stats->serious_injury_count;
+        case METRIC_MINOR_INJURIES:
+            return stats->minor_injury_count;
+        default:
+            return 0;
+    }
+}
+
+// Parcourt toutes les annees et trouve, pour le critere donne, l'annee
+// ou la valeur est la plus faible (meilleure annee) et celle ou elle
+// est la plus forte (pire annee). Les annees sans aucune donnee
+// (accident_count == 0) sont ignorees pour ne pas fausser le resultat.
+void find_best_worst_year(int metric, int *best_year, int *worst_year){
+    long best_value = 0;
+    long worst_value = 0;
+
+    *best_year = 0;
+    *worst_year = 0;
+
+    for (int i = 0; i < NB_YEARS; i++) { // Parcours de toutes les annees du tableau en commençant par 2005 et 20++
+        if (years[i].accident_count == 0) {
+            continue; // annee sans aucune donnee dans le fichier
+        }
+
+        long value = get_metric_value(&years[i], metric);
+
+        if (*best_year == 0 || value < best_value) {
+            best_value = value;
+            *best_year = years[i].year;
+        }
+
+        if (*worst_year == 0 || value > worst_value) {
+            worst_value = value;
+            *worst_year = years[i].year;
+        }
+    }
+}
+
+// Bonus : affiche, pour chaque critere (accidents, morts, blesses
+// graves, blesses legers), la meilleure et la pire annee du fichier.
+void display_best_worst_year(void){
+    static const char *labels[NB_METRICS] = {
+        "Nombre d'accidents",
+        "Usagers tues",
+        "Blesses graves",
+        "Blesses legers"
+    };
+
+    printf(ANSI_BOLD ANSI_BRIGHT_CYAN);
+    printf(" \n \n");
+    printf("          Meilleure / pire annee par critere          \n");
+    printf(ANSI_RESET);
+    printf("  +===========================================+\n");
+
+    for (int metric = 0; metric < NB_METRICS; metric++) {
+        int best_year, worst_year;
+
+        find_best_worst_year(metric, &best_year, &worst_year);
+
+        if (best_year == 0) {
+            printf("  %-24s : aucune donnee disponible.\n", labels[metric]);
+            continue;
+        }
+
+        printf("  %-24s : meilleure = %d, pire = %d\n", labels[metric], best_year, worst_year);
+    }
+
     printf("  +===========================================+\n");
 }
