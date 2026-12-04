@@ -8,7 +8,6 @@
 #define COL_YEAR        0
 #define COL_COLLISION   1
 #define COL_VEHICLE     2
-#define COL_LOCATION    3
 #define COL_USER_TYPE   4
 #define COL_SEVERITY    5
 #define COL_GENDER      6
@@ -16,62 +15,59 @@
 #define COL_PURPOSE     8
 #define NB_COLUMNS      9
 
-#define KEY_FACTOR      100000000ULL   /* collision_id sur 8 chiffres */
+#define KEY_FACTOR      100000000ULL    // collision_id sur 8 chiffres 
 #define AGE_UNKNOWN     255
-#define MAX_AGE         120
 
-/* ---------- gestion d'erreur ---------- */
 
-static void fatalError(const char *message, long line) {
-    if (line > 0)
-        fprintf(stderr, "Erreur (ligne %ld du fichier) : %s\n", line, message);
-    else
-        fprintf(stderr, "Erreur : %s\n", message);
-    exit(1);        /* pas besoin de liberer la memoire en cas d'erreur */
+/* Affiche une erreur et arrete le programme */
+void error(char *message) {
+    printf("Erreur : %s\n", message);
+    exit(1);
 }
 
-/* ---------- outils AVL ---------- */
 
-static int max(int a, int b) { return a > b ? a : b; }
+/* ---------- AVL ---------- */
 
-static int height(CrashNode *n) {
+int max(int a, int b) {
+    if (a > b) return a;
+    return b;
+}
+
+int height(CrashNode *n) {
     if (n == NULL) return 0;
     return n->height;
 }
 
-static void updateHeight(CrashNode *n) {
+void updateHeight(CrashNode *n) {
     n->height = 1 + max(height(n->left), height(n->right));
 }
 
-static int balance(CrashNode *n) {
-    if (n == NULL) return 0;
+int balance(CrashNode *n) {
     return height(n->left) - height(n->right);
 }
 
-static CrashNode *createNode(unsigned long long key) {
+CrashNode *createNode(unsigned long long key) {
     CrashNode *node = malloc(sizeof(CrashNode));
-    if (node == NULL) fatalError("allocation memoire impossible", 0);
+    if (node == NULL) error("allocation memoire impossible");
 
     node->key = key;
     node->vehicles = NULL;
-    node->height = 1;           /* une feuille a une hauteur de 1 */
+    node->height = 1;
     node->left = NULL;
     node->right = NULL;
     return node;
 }
 
-/* ---------- rotations ---------- */
-
-static CrashNode *rotationLeft(CrashNode *a) {
+CrashNode *rotationLeft(CrashNode *a) {
     CrashNode *pivot = a->right;
     a->right = pivot->left;
     pivot->left = a;
-    updateHeight(a);            /* d'abord a (devenu fils), puis le pivot */
+    updateHeight(a);
     updateHeight(pivot);
     return pivot;
 }
 
-static CrashNode *rotationRight(CrashNode *a) {
+CrashNode *rotationRight(CrashNode *a) {
     CrashNode *pivot = a->left;
     a->left = pivot->right;
     pivot->right = a;
@@ -80,37 +76,35 @@ static CrashNode *rotationRight(CrashNode *a) {
     return pivot;
 }
 
-static CrashNode *doubleRotationLeft(CrashNode *a) {
+CrashNode *doubleRotationLeft(CrashNode *a) {
     a->right = rotationRight(a->right);
     return rotationLeft(a);
 }
 
-static CrashNode *doubleRotationRight(CrashNode *a) {
+CrashNode *doubleRotationRight(CrashNode *a) {
     a->left = rotationLeft(a->left);
     return rotationRight(a);
 }
 
-/* Reequilibre le noeud a si necessaire et renvoie la nouvelle racine */
-static CrashNode *rebalance(CrashNode *a) {
+/* Reequilibre le noeud a si besoin */
+CrashNode *rebalance(CrashNode *a) {
     updateHeight(a);
     int eq = balance(a);
 
     if (eq > 1) {                           /* trop lourd a gauche */
-        if (balance(a->left) >= 0)
-            return rotationRight(a);
-        return doubleRotationRight(a);
+        if (balance(a->left) < 0)
+            return doubleRotationRight(a);
+        return rotationRight(a);
     }
     if (eq < -1) {                          /* trop lourd a droite */
-        if (balance(a->right) <= 0)
-            return rotationLeft(a);
-        return doubleRotationLeft(a);
+        if (balance(a->right) > 0)
+            return doubleRotationLeft(a);
+        return rotationLeft(a);
     }
     return a;
 }
 
-/* ---------- insertion / recherche ---------- */
-
-static CrashNode *insertNode(CrashNode *root, CrashNode *node) {
+CrashNode *insertNode(CrashNode *root, CrashNode *node) {
     if (root == NULL) return node;
 
     if (node->key < root->key)
@@ -121,17 +115,18 @@ static CrashNode *insertNode(CrashNode *root, CrashNode *node) {
     return rebalance(root);
 }
 
-static CrashNode *searchNode(CrashNode *root, unsigned long long key) {
+CrashNode *searchNode(CrashNode *root, unsigned long long key) {
     if (root == NULL) return NULL;
     if (key == root->key) return root;
     if (key < root->key) return searchNode(root->left, key);
     return searchNode(root->right, key);
 }
 
-/* ---------- listes chainees : vehicules et victimes ---------- */
+
+/* ---------- listes chainees ---------- */
 
 /* Cherche le vehicule dans l'accident, le cree s'il n'existe pas */
-static VehicleNode *findOrAddVehicle(CrashNode *crash, const char *vehicle_id, int purpose) {
+VehicleNode *findOrAddVehicle(CrashNode *crash, char *vehicle_id, int purpose) {
     VehicleNode *v = crash->vehicles;
     while (v != NULL) {
         if (strcmp(v->vehicle_id, vehicle_id) == 0) return v;
@@ -139,66 +134,68 @@ static VehicleNode *findOrAddVehicle(CrashNode *crash, const char *vehicle_id, i
     }
 
     v = malloc(sizeof(VehicleNode));
-    if (v == NULL) fatalError("allocation memoire impossible", 0);
+    if (v == NULL) error("allocation memoire impossible");
 
     strncpy(v->vehicle_id, vehicle_id, VEHICLE_ID_SIZE - 1);
     v->vehicle_id[VEHICLE_ID_SIZE - 1] = '\0';
-    v->purpose = (signed char)purpose;
+    v->purpose = purpose;
     v->victims = NULL;
     v->next = crash->vehicles;              /* ajout en tete */
     crash->vehicles = v;
     return v;
 }
 
-static void addVictim(VehicleNode *v, int age, int gender, int user_type, int severity) {
+void addVictim(VehicleNode *v, int age, int gender, int user_type, int severity) {
     VictimNode *p = malloc(sizeof(VictimNode));
-    if (p == NULL) fatalError("allocation memoire impossible", 0);
+    if (p == NULL) error("allocation memoire impossible");
 
-    p->age = (unsigned char)age;
-    p->gender = (unsigned char)gender;
-    p->user_type = (unsigned char)user_type;
-    p->severity = (unsigned char)severity;
-    p->next = v->victims;                   /* ajout en tete */
+    p->age = age;
+    p->gender = gender;
+    p->user_type = user_type;
+    p->severity = severity;
+    p->next = v->victims;                    // ajout en tete
     v->victims = p;
 }
 
+
 /* ---------- lecture du CSV ---------- */
 
-/* Decoupe la ligne en champs separes par ';' (strtok saute les champs vides) */
-static int splitLine(char *line, char *fields[], int max_fields) {
+// Decoupe la ligne en champs separes par ';'
+//  (on n'utilise pas strtok car il saute les champs vides) 
+int splitLine(char *line, char *fields[]) {
     int n = 0;
-    fields[n++] = line;
-    while (*line != '\0' && n < max_fields) {
+    fields[n] = line;
+    n++;
+    while (*line != '\0' && n < NB_COLUMNS) {
         if (*line == ';') {
             *line = '\0';
-            fields[n++] = line + 1;
+            fields[n] = line + 1;
+            n++;
         }
         line++;
     }
     return n;
 }
 
-static CrashNode *processLine(CrashNode *root, char *line, long line_number) {
+CrashNode *processLine(CrashNode *root, char *line) {
     char *fields[NB_COLUMNS];
 
-    line[strcspn(line, "\r\n")] = '\0';     /* enleve le retour a la ligne */
-    if (line[0] == '\0') return root;       /* ligne vide ignoree */
+    line[strcspn(line, "\r\n")] = '\0';      // enleve le retour a la ligne 
+    if (line[0] == '\0') return root;        // ligne vide : on ignore 
 
-    if (splitLine(line, fields, NB_COLUMNS) < NB_COLUMNS)
-        fatalError("ligne incomplete (9 colonnes attendues)", line_number);
+    if (splitLine(line, fields) < NB_COLUMNS)
+        error("ligne incomplete dans le fichier");
 
     int year = atoi(fields[COL_YEAR]);
     long collision = atol(fields[COL_COLLISION]);
-    if (year <= 0)
-        fatalError("annee invalide", line_number);
-    if (collision < 0 || collision >= (long)KEY_FACTOR)
-        fatalError("collision_id invalide", line_number);
+    if (year <= 0 || collision < 0 || collision >= KEY_FACTOR)
+        error("annee ou collision_id invalide dans le fichier");
 
-    /* age au moment de l'accident, inconnu si incoherent */
+    // age au moment de l'accident 
     int age = year - atoi(fields[COL_BIRTH_YEAR]);
-    if (age < 0 || age > MAX_AGE) age = AGE_UNKNOWN;
+    if (age < 0 || age > 120) age = AGE_UNKNOWN;
 
-    unsigned long long key = (unsigned long long)year * KEY_FACTOR + (unsigned long long)collision;
+    unsigned long long key = year * KEY_FACTOR + collision;
 
     CrashNode *crash = searchNode(root, key);
     if (crash == NULL) {
@@ -212,81 +209,63 @@ static CrashNode *processLine(CrashNode *root, char *line, long line_number) {
     return root;
 }
 
-static CrashNode *loadFile(const char *file_name) {
-    FILE *fp = fopen(file_name, "r");
-    if (fp == NULL) fatalError("impossible d'ouvrir le fichier de donnees", 0);
-
-    char buf[1024];
-    long line_number = 1;
-    CrashNode *root = NULL;
-
-    if (fgets(buf, sizeof(buf), fp) == NULL)    /* ligne d'en-tete */
-        fatalError("fichier vide", 0);
-
-    while (fgets(buf, sizeof(buf), fp)) {
-        line_number++;
-        root = processLine(root, buf, line_number);
-    }
-    fclose(fp);
-
-    if (root == NULL) fatalError("aucune donnee dans le fichier", 0);
-    return root;
-}
 
 /* ---------- affichage ---------- */
 
-static const char *severityText(int s) {
-    switch (s) {
-        case 1: return "indemne";
-        case 2: return "tue";
-        case 3: return "blesse grave";
-        case 4: return "blesse leger";
-        default: return "inconnu";
-    }
+void printSeverity(int s) {
+    if (s == 1) printf("indemne");
+    else if (s == 2) printf("tue");
+    else if (s == 3) printf("blesse grave");
+    else if (s == 4) printf("blesse leger");
+    else printf("inconnu");
 }
 
-static const char *genderText(int g) {
-    switch (g) {
-        case 1: return "masculin";
-        case 2: return "feminin";
-        default: return "non releve";
-    }
+void printGender(int g) {
+    if (g == 1) printf("masculin");
+    else if (g == 2) printf("feminin");
+    else printf("non releve");
 }
 
-static const char *purposeText(int p) {
-    switch (p) {
-        case 1: return "domicile - travail";
-        case 2: return "domicile - ecole";
-        case 3: return "courses";
-        case 4: return "deplacement professionnel";
-        case 5: return "loisirs";
-        case -1:
-        case 0: return "non renseigne";
-        default: return "autre";
-    }
+void printPurpose(int p) {
+    if (p == 1) printf("domicile - travail");
+    else if (p == 2) printf("domicile - ecole");
+    else if (p == 3) printf("courses");
+    else if (p == 4) printf("deplacement professionnel");
+    else if (p == 5) printf("loisirs");
+    else if (p <= 0) printf("non renseigne");
+    else printf("autre");
 }
 
-static void printCrash(CrashNode *crash) {
-    unsigned long long year = crash->key / KEY_FACTOR;
-    unsigned long long id = crash->key % KEY_FACTOR;
+void printCrash(CrashNode *crash) {
+    printf("\n===== Accident %llu =====\n", crash->key);
 
-    printf("\n===== Accident %llu (annee %llu, id %08llu) =====\n", crash->key, year, id);
+    VehicleNode *v = crash->vehicles;
+    while (v != NULL) {
+        printf("\nVehicule %s - trajet : ", v->vehicle_id);
+        printPurpose(v->purpose);
+        printf("\n");
 
-    for (VehicleNode *v = crash->vehicles; v != NULL; v = v->next) {
-        printf("\nVehicule %s - trajet : %s\n", v->vehicle_id, purposeText(v->purpose));
-        for (VictimNode *p = v->victims; p != NULL; p = p->next) {
+        VictimNode *p = v->victims;
+        while (p != NULL) {
             if (p->age == AGE_UNKNOWN)
                 printf("   - age : inconnu");
             else
                 printf("   - age : %d ans", p->age);
-            printf(" | genre : %s | gravite : %s\n", genderText(p->gender), severityText(p->severity));
+            printf(" | genre : ");
+            printGender(p->gender);
+            printf(" | gravite : ");
+            printSeverity(p->severity);
+            printf("\n");
+            p = p->next;
         }
+        v = v->next;
     }
 }
 
+
 /* ---------- liberation memoire ---------- */
 
-static void freeTree(CrashNode *a) {
+void freeTree(CrashNode *a) {
     if (a == NULL) return;
     freeTree(a->left);
     freeTree(a->right);
@@ -306,45 +285,40 @@ static void freeTree(CrashNode *a) {
     free(a);
 }
 
-/* ---------- saisie utilisateur ---------- */
-
-/* Renvoie 1 si un nombre a ete lu, 0 si saisie invalide, -1 si fin de saisie */
-static int askNumber(const char *message, long *value) {
-    char buf[64];
-    char *end;
-
-    printf("%s", message);
-    if (fgets(buf, sizeof(buf), stdin) == NULL) return -1;
-
-    *value = strtol(buf, &end, 10);
-    if (end == buf) return 0;
-    return 1;
-}
 
 /* ---------- fonction appelee par le main ---------- */
 
 void crash_data(char *fichier) {
-    CrashNode *root = loadFile(fichier);
+    FILE *fp = fopen(fichier, "r");
+    if (fp == NULL) error("impossible d'ouvrir le fichier de donnees");
 
-    printf("Donnees chargees. Recherche d'un accident.\n");
+    char buf[1024];
+    CrashNode *root = NULL;
 
+    fgets(buf, sizeof(buf), fp);            /* on saute la ligne d'en-tete */
+    while (fgets(buf, sizeof(buf), fp)) {
+        root = processLine(root, buf);
+    }
+    fclose(fp);
+
+    if (root == NULL) error("aucune donnee dans le fichier");
+
+    /* recherche d'accidents : on s'arrete avec annee = 0 */
+    int year;
+    long id;
     while (1) {
-        long year, id;
-        int r = askNumber("\nAnnee de l'accident (0 pour quitter) : ", &year);
-        if (r == -1) break;
-        if (r == 0) { printf("Saisie invalide.\n"); continue; }
-        if (year == 0) break;
+        printf("\nAnnee de l'accident (0 pour quitter) : ");
+        if (scanf("%d", &year) != 1 || year == 0) break;
 
-        r = askNumber("ID de l'accident (collision_id) : ", &id);
-        if (r == -1) break;
-        if (r == 0 || id < 0 || id >= (long)KEY_FACTOR) {
-            printf("ID invalide.\n");
+        printf("ID de l'accident (collision_id) : ");
+        if (scanf("%ld", &id) != 1) break;
+
+        if (year < 0 || id < 0 || id >= KEY_FACTOR) {
+            printf("Valeurs invalides.\n");
             continue;
         }
 
-        unsigned long long key = (unsigned long long)year * KEY_FACTOR + (unsigned long long)id;
-        CrashNode *found = searchNode(root, key);
-
+        CrashNode *found = searchNode(root, year * KEY_FACTOR + id);
         if (found == NULL)
             printf("Aucun accident ne correspond a la recherche.\n");
         else
