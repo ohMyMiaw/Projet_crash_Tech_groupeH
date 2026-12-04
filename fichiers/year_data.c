@@ -211,7 +211,7 @@ void display_year_stats(int year){
     printf(" \n \n");
     printf("                    Annee %d                 \n", year);
     printf(ANSI_RESET);
-
+    
 
     if (s->accident_count == 0) {
         printf("  Aucune donnee pour cette annee dans ce fichier.\n");
