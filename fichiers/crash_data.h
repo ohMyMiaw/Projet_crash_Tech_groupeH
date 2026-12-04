@@ -1,35 +1,31 @@
 #ifndef crash_data_h
 #define crash_data_h
 
-void crash_data(char *fichier);
+#define VEHICLE_ID_SIZE 8          /* "A01" + '\0', avec de la marge */
 
-//STUCTURE CRASH DATA : rechercher rapidement un accident par année et ID,
-//puis afficher les véhicules et leurs victimes
-
-//Chaque véhicule possédera une liste chaînée de victimes
+/* Victime d'un véhicule (liste chaînée) */
 typedef struct VictimNode {
-    int age;
-    int gender;
-    int user_type;
-    int severity;
+    unsigned char age;             /* 255 = age inconnu */
+    unsigned char gender;
+    unsigned char user_type;
+    unsigned char severity;
 
     struct VictimNode *next;
 } VictimNode;
 
-
-//Chaque accident possède une liste chaînée de véhicules
+/* Véhicule d'un accident (liste chaînée) */
 typedef struct VehicleNode {
-    int vehicle_id;
-    int purpose;
+    char vehicle_id[VEHICLE_ID_SIZE];
+    signed char purpose;           /* peut valoir -1 */
 
     VictimNode *victims;
 
     struct VehicleNode *next;
 } VehicleNode;
 
-//Chaque nœud de l'AVL représente un accident unique
+/* Noeud de l'AVL : un accident unique */
 typedef struct CrashNode {
-    unsigned long long key;
+    unsigned long long key;        /* year * 100000000 + collision_id */
 
     VehicleNode *vehicles;
 
@@ -38,5 +34,7 @@ typedef struct CrashNode {
     struct CrashNode *left;
     struct CrashNode *right;
 } CrashNode;
+
+void crash_data(char *fichier);
 
 #endif
