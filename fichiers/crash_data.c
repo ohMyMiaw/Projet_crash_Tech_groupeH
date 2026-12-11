@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "crash_data.h"
+#include "main.h"
+#include "constante.h"
 
 /* Colonnes du CSV :
    year;collision_id;vehicle_id;location;user_type;severity;gender;birth_year;purpose */
@@ -15,14 +17,14 @@
 #define COL_PURPOSE     8
 #define NB_COLUMNS      9
 
-#define KEY_FACTOR      100000000ULL    // collision_id sur 8 chiffres 
+#define KEY_FACTOR      100000000ULL    /* collision_id sur 8 chiffres */
 #define AGE_UNKNOWN     255
 
 
 /* Affiche une erreur et arrete le programme */
 void error(char *message) {
-    printf("Erreur : %s\n", message);
-    exit(1);
+    fprintf(stderr, "Erreur : %s\n", message);
+    exit(EXIT_FAILURE);
 }
 
 
@@ -153,15 +155,15 @@ void addVictim(VehicleNode *v, int age, int gender, int user_type, int severity)
     p->gender = gender;
     p->user_type = user_type;
     p->severity = severity;
-    p->next = v->victims;                    // ajout en tete
+    p->next = v->victims;                   /* ajout en tete */
     v->victims = p;
 }
 
 
 /* ---------- lecture du CSV ---------- */
 
-// Decoupe la ligne en champs separes par ';'
-//  (on n'utilise pas strtok car il saute les champs vides) 
+/* Decoupe la ligne en champs separes par ';'
+   (on n'utilise pas strtok car il saute les champs vides) */
 int splitLine(char *line, char *fields[]) {
     int n = 0;
     fields[n] = line;
@@ -180,8 +182,8 @@ int splitLine(char *line, char *fields[]) {
 CrashNode *processLine(CrashNode *root, char *line) {
     char *fields[NB_COLUMNS];
 
-    line[strcspn(line, "\r\n")] = '\0';      // enleve le retour a la ligne 
-    if (line[0] == '\0') return root;        // ligne vide : on ignore 
+    line[strcspn(line, "\r\n")] = '\0';     /* enleve le retour a la ligne */
+    if (line[0] == '\0') return root;       /* ligne vide : on ignore */
 
     if (splitLine(line, fields) < NB_COLUMNS)
         error("ligne incomplete dans le fichier");
@@ -191,7 +193,7 @@ CrashNode *processLine(CrashNode *root, char *line) {
     if (year <= 0 || collision < 0 || collision >= KEY_FACTOR)
         error("annee ou collision_id invalide dans le fichier");
 
-    // age au moment de l'accident 
+    /* age au moment de l'accident */
     int age = year - atoi(fields[COL_BIRTH_YEAR]);
     if (age < 0 || age > 120) age = AGE_UNKNOWN;
 
@@ -213,10 +215,10 @@ CrashNode *processLine(CrashNode *root, char *line) {
 /* ---------- affichage ---------- */
 
 void printSeverity(int s) {
-    if (s == 1) printf("indemne");
-    else if (s == 2) printf("tue");
-    else if (s == 3) printf("blesse grave");
-    else if (s == 4) printf("blesse leger");
+    if (s == 1) printf(ANSI_BRIGHT_GREEN "indemne" ANSI_RESET);
+    else if (s == 2) printf(ANSI_BLACK "tue" ANSI_RESET);
+    else if (s == 3) printf(ANSI_BRIGHT_MAGENTA "blesse grave" ANSI_RESET);
+    else if (s == 4) printf(ANSI_YELLOW "blesse leger" ANSI_RESET);
     else printf("inconnu");
 }
 
@@ -237,20 +239,24 @@ void printPurpose(int p) {
 }
 
 void printCrash(CrashNode *crash) {
-    printf("\n===== Accident %llu =====\n", crash->key);
+    printf(ANSI_BOLD ANSI_BRIGHT_CYAN);
+    printf(" \n \n");
+    printf("               Accident %llu\n", crash->key);
+    printf(ANSI_RESET);
+    printf("  +===========================================+\n");
 
     VehicleNode *v = crash->vehicles;
     while (v != NULL) {
-        printf("\nVehicule %s - trajet : ", v->vehicle_id);
+        printf(ANSI_BOLD "  Vehicule %s" ANSI_RESET " - trajet : ", v->vehicle_id);
         printPurpose(v->purpose);
         printf("\n");
 
         VictimNode *p = v->victims;
         while (p != NULL) {
             if (p->age == AGE_UNKNOWN)
-                printf("   - age : inconnu");
+                printf("    - age : inconnu");
             else
-                printf("   - age : %d ans", p->age);
+                printf("    - age : %d ans", p->age);
             printf(" | genre : ");
             printGender(p->gender);
             printf(" | gravite : ");
@@ -258,8 +264,11 @@ void printCrash(CrashNode *crash) {
             printf("\n");
             p = p->next;
         }
+        printf("\n");
         v = v->next;
     }
+
+    printf("  +===========================================+\n");
 }
 
 
@@ -290,7 +299,10 @@ void freeTree(CrashNode *a) {
 
 void crash_data(char *fichier) {
     FILE *fp = fopen(fichier, "r");
-    if (fp == NULL) error("impossible d'ouvrir le fichier de donnees");
+    if (fp == NULL) {
+        fprintf(stderr, "Fichier introuvable : impossible d'ouvrir le fichier \"%s\".\n", fichier);
+        exit(EXIT_FAILURE);
+    }
 
     char buf[1024];
     CrashNode *root = NULL;
@@ -303,24 +315,51 @@ void crash_data(char *fichier) {
 
     if (root == NULL) error("aucune donnee dans le fichier");
 
-    /* recherche d'accidents : on s'arrete avec annee = 0 */
-    int year;
-    long id;
+    printf(ANSI_BOLD);
+    printf("  +===========================================+\n");
+    printf("  |                                           |\n");
+    printf("  |     Quel accident voulez-vous regarder ?  |\n");
+    printf("  |                                           |\n");
+    printf("  |      Recherche par annee et collision_id  |\n");
+    printf("  |             X pour quitter                |\n");
+    printf("  +===========================================+\n");
+    printf(ANSI_RESET);
+
     while (1) {
-        printf("\nAnnee de l'accident (0 pour quitter) : ");
-        if (scanf("%d", &year) != 1 || year == 0) break;
+        char input[16];
+        char *endptr;
 
-        printf("ID de l'accident (collision_id) : ");
-        if (scanf("%ld", &id) != 1) break;
+        printf("\nAnnee (%d-%d) ou X pour quitter : ", YEAR_MIN, YEAR_MAX);
+        if (scanf("%15s", input) != 1) break;       /* fin de saisie (Ctrl+D) */
+        if (strcmp(input, "x") == 0 || strcmp(input, "X") == 0) break;
 
-        if (year < 0 || id < 0 || id >= KEY_FACTOR) {
-            printf("Valeurs invalides.\n");
+        long year = strtol(input, &endptr, 10);
+        if (*endptr != '\0') {
+            printf("Saisie invalide : entrez une annee ou X.\n");
+            continue;
+        }
+        if (year < YEAR_MIN || year > YEAR_MAX) {
+            printf("Annee hors bornes (%d-%d).\n", YEAR_MIN, YEAR_MAX);
+            continue;
+        }
+
+        printf("ID de l'accident (collision_id) ou X pour quitter : ");
+        if (scanf("%15s", input) != 1) break;
+        if (strcmp(input, "x") == 0 || strcmp(input, "X") == 0) break;
+
+        long id = strtol(input, &endptr, 10);
+        if (*endptr != '\0') {
+            printf("Saisie invalide : entrez un ID ou X.\n");
+            continue;
+        }
+        if (id < 0 || id >= KEY_FACTOR) {
+            printf("ID hors bornes.\n");
             continue;
         }
 
         CrashNode *found = searchNode(root, year * KEY_FACTOR + id);
         if (found == NULL)
-            printf("Aucun accident ne correspond a la recherche.\n");
+            printf("  Aucun accident ne correspond a la recherche.\n");
         else
             printCrash(found);
     }
