@@ -461,14 +461,7 @@ void age_print_results(AgeNode *head, int type_filter, int gender_filter, int bi
     printf(ANSI_BOLD "  Personnes comptees : %d\n" ANSI_RESET, total);
     age_print_line();
 
-    /* en-tete du tableau */
-    printf(ANSI_BOLD "  Tranche      ");
-    for (int s = 0; s < series; s++) {
-        printf("%11s", names[s]);
-    }
-    printf(ANSI_RESET "\n");
-
-    /* une ligne par tranche, en pourcentage du total */
+    /* une barre de # par colonne pour chaque tranche, en pourcentage du total */
     int peak[NB_USER_TYPES];
     double peak_pct[NB_USER_TYPES];
     for (int s = 0; s < series; s++) {
@@ -482,10 +475,23 @@ void age_print_results(AgeNode *head, int type_filter, int gender_filter, int bi
         }
         /* tranche vide : on ne l'affiche pas */
         if (bin_total > 0) {
-            printf("  %3d-%-3d ans  ", b * bin_size, b * bin_size + bin_size - 1);
             for (int s = 0; s < series; s++) {
                 double pct = 100.0 * counts[b][s] / total;
-                printf("%s%10.2f%%" ANSI_RESET, colors[s], pct);
+                int nb_sharp = (int)(pct * 2);    /* 1 # = 0.5 % */
+
+                /* l'age n'est ecrit que sur la premiere ligne de la tranche */
+                if (s == 0) {
+                    printf("  %3d-%-3d ", b * bin_size, b * bin_size + bin_size - 1);
+                } else {
+                    printf("          ");
+                }
+                printf("%-10s |", names[s]);
+                printf("%s", colors[s]);
+                for (int i = 0; i < nb_sharp; i++) {
+                    printf("#");
+                }
+                printf(ANSI_RESET " %.2f%%\n", pct);
+
                 if (pct > peak_pct[s]) {
                     peak_pct[s] = pct;
                     peak[s] = b;
