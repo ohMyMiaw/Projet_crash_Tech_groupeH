@@ -1,17 +1,31 @@
-CC = gcc
-CFLAGS = -Wall -g
-SRC = fichiers/year_data.c fichiers/crash_data.c fichiers/age_data.c fichiers/main.c
-TARGET = crashTech
+ifeq ($(OS),Windows_NT)
+SUPPR_O = del /Q /F fichiers\*.o
+SUPPR_EXE = del /Q /F crashTech.exe
+else
+SUPPR_O = rm -f fichiers/*.o
+SUPPR_EXE = rm -f crashTech
+endif
 
-CSV_DIR = dossier_csv/
+all : crashTech
 
-all: $(TARGET)
+fichiers/main.o : fichiers/main.c fichiers/main.h fichiers/year_data.h fichiers/age_data.h fichiers/crash_data.h fichiers/constante.h
+	gcc -o fichiers/main.o -c fichiers/main.c
 
-$(TARGET): $(SRC)
-	$(CC) $(CFLAGS) $(SRC) -o $(TARGET)
+fichiers/crash_data.o : fichiers/crash_data.c fichiers/crash_data.h fichiers/constante.h
+	gcc -o fichiers/crash_data.o -c fichiers/crash_data.c
 
-run: $(TARGET)
-	./$(TARGET) CRASH_DATA $(CSV_DIR)/nom_du_fichier.csv
+fichiers/age_data.o : fichiers/age_data.c fichiers/age_data.h fichiers/constante.h
+	gcc -o fichiers/age_data.o -c fichiers/age_data.c
 
-clean:
-	rm -f $(TARGET)
+fichiers/year_data.o : fichiers/year_data.c fichiers/year_data.h fichiers/constante.h
+	gcc -o fichiers/year_data.o -c fichiers/year_data.c
+
+crashTech : fichiers/main.o fichiers/crash_data.o fichiers/age_data.o fichiers/year_data.o
+	gcc fichiers/main.o fichiers/crash_data.o fichiers/age_data.o fichiers/year_data.o -o crashTech
+ifeq ($(OS),Windows_NT)
+	$(SUPPR_O)
+endif
+
+clean :
+	-$(SUPPR_EXE)
+	-$(SUPPR_O)
