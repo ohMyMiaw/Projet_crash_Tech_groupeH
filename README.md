@@ -8,7 +8,7 @@ Ce programme nous permet de consulter les statistiques liées aux accidents de l
 
 ## Utilisation
 // pour compiler :
-mingw32-make     (pas definitif)
+mingw32-make  ou  make selon sa version (make pour linux)
 
 // pour lancer le jeu :
 ./crashTech "type_de_traitement" "nom_du_fichier"
