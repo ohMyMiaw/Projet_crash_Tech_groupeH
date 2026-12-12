@@ -1,24 +1,26 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "age_data.h"
+#include "age_data.h" //recupere les constantes et la structure AgeNode
 #include "main.h"
-#include "constante.h"
+#include "constante.h" //importe les constantes de tt le projet
 
-#define INPUT_LEN 16                  /* taille de la saisie du menu */
-#define MAX_BINS (AGE_MAX / 2 + 1)    /* tranche min = 2 ans */
+#define INPUT_LEN 16                  // taille du tableau 
+#define MAX_BINS (AGE_MAX / 2 + 1)    // Nombre maximal de tranches d'âge possibles
 
-#define CHART_HEIGHT 20               /* hauteur du graphique (en lignes) */
+#define CHART_HEIGHT 20               // hauteur du graphique (en lignes)
 
-/* tailles de tranches proposees dans le menu */
-#define NB_BIN_SIZES 3
-#define DEFAULT_BIN_INDEX 1           /* 5 ans par defaut */
+/
+#define NB_BIN_SIZES 3                // tailles de tranches proposees dans le menu 
+#define DEFAULT_BIN_INDEX 1           // 5 ans par defaut
 
 /* retour de age_read_int_field */
-#define FIELD_OK      0
-#define FIELD_EMPTY   1
-#define FIELD_INVALID 2
+#define FIELD_OK      0               //tt est valide
+#define FIELD_EMPTY   1               // case vide (mais pas d'erreur)
+#define FIELD_INVALID 2               //texte corrompu ou illisible 
 
+
+//tableaux de correspondance entre indices et texte lisible ou en code couleur pour l'affichage
 char *AGE_TYPE_NAMES[NB_USER_TYPES]  = {"Conducteur", "Passager", "Pieton"};
 char *AGE_GENDER_NAMES[NB_GENDERS]   = {"Homme", "Femme", "Non releve"};
 
@@ -26,22 +28,22 @@ char *AGE_GENDER_NAMES[NB_GENDERS]   = {"Homme", "Femme", "Non releve"};
 char *AGE_TYPE_COLORS[NB_USER_TYPES]  = {ANSI_BRIGHT_GREEN, ANSI_YELLOW, ANSI_BRIGHT_MAGENTA};
 char *AGE_GENDER_COLORS[NB_GENDERS]   = {ANSI_BRIGHT_CYAN, ANSI_BRIGHT_RED, ANSI_WHITE};
 
-int   AGE_BIN_SIZES[NB_BIN_SIZES]    = {2, 5, 10};
+int   AGE_BIN_SIZES[NB_BIN_SIZES]    = {2, 5, 10};                  //tableau d'entier pour les calculs et regrouper les maillons par tranche
 char *AGE_BIN_NAMES[NB_BIN_SIZES]    = {"2 ans", "5 ans", "10 ans"};
 
 /* ----- Lecture des donnees ----- */
 
 /* affiche l'erreur en rouge et quitte */
 void age_fatal_error(char *message, char *value, char *hint, int line_number){
-    fprintf(stderr, ANSI_BRIGHT_RED "Erreur");
+    printf(ANSI_BRIGHT_RED "Erreur");
     if (line_number > 0) {
-        fprintf(stderr, " (ligne %d)", line_number);
+        printf(" (ligne %d)", line_number);
     }
-    fprintf(stderr, " : %s\n", message);
+    printf(" : %s\n", message);
     if (value != NULL) {
-        fprintf(stderr, "Valeur lue : \"%s\"\n", value);
+        printf("Valeur lue : \"%s\"\n", value);
     }
-    fprintf(stderr, "Conseil : %s\n" ANSI_RESET, hint);
+    printf("Conseil : %s\n" ANSI_RESET, hint);
     exit(1);
 }
 
@@ -407,10 +409,9 @@ int age_read_input(char *buffer){
     if (scanf("%15s", buffer) != 1) {
         return 0;
     }
-    int c = getchar();
-    while (c != '\n' && c != EOF) {
-        /* on vide le reste de la ligne */
-        c = getchar();
+    /* on vide le reste de la ligne */
+    char c = ' ';
+    while (c != '\n' && scanf("%c", &c) == 1) {
     }
     return 1;
 }
@@ -432,8 +433,7 @@ void age_print_menu(int type_filter, int gender_filter, int bin_size){
     printf("  +===========================================+\n");
     printf(ANSI_RESET);
     age_print_settings(type_filter, gender_filter, bin_size);
-    printf("\nChoix : ");
-    fflush(stdout);
+    printf("\nChoix :\n");
 }
 
 /* demande un choix parmi nb options
@@ -451,8 +451,7 @@ int age_ask_choice(char *title, char *names[], int nb, int current, int allow_no
     for (int i = 0; i < nb; i++) {
         printf("  %d : %s\n", i + 1, names[i]);
     }
-    printf("\nChoix : ");
-    fflush(stdout);
+    printf("\nChoix :\n");
     if (age_read_input(input) == 0) {
         return current;
     }
