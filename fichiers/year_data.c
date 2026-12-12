@@ -21,7 +21,7 @@ enum {
 //Affiche les statistiques pour une annee donnee, ou un message (claude ma dit c'est bien pour le compilateur)
 
 
-void display_year_stats(int year);
+void display_year_stats(int year); 
 void load_year_data(const char *file_path);
 void strip_line_ending(char *line);
 int split_csv_fields(char *line, char *fields[]);
@@ -55,7 +55,7 @@ void year_data(char *file_path){
     printf(ANSI_RESET);
 
     while(1) {
-        char input[8];
+        char input[8]; // Buffer pour la saisie de l'utilisateur
 
         printf("\nAnnee (%d-%d) ou X pour quitter : ", YEAR_MIN, YEAR_MAX);
 
@@ -72,7 +72,7 @@ void year_data(char *file_path){
             continue;
         }
 
-        char *endptr;
+        char *endptr; // Pointeur pour vérifier la conversion de la saisie en entier
         long year_value = strtol(input, &endptr, 10);
 
         if (*endptr != '\0') {
@@ -102,13 +102,13 @@ void strip_line_ending(char *line){
 
 int split_csv_fields(char *line, char *fields[]){
     int count = 0;
-    char *token = strtok(line, ";");
+    char *token = strtok(line, ";"); // Utilisation de strtok pour découper la ligne en champs
 
     while (token != NULL && count < NB_CSV_FIELDS) {
         fields[count] = token;
         count++;
         token = strtok(NULL, ";");
-    }
+    } // On vérifie si le nombre de champs obtenus est correct (NB_CSV_FIELDS)
 
     if (count != NB_CSV_FIELDS) {
         return -1;
@@ -121,15 +121,15 @@ int split_csv_fields(char *line, char *fields[]){
 
 long parse_field(const char *field, int *ok){
     char *endptr;
-    long value = strtol(field, &endptr, 10);
+    long value = strtol(field, &endptr, 10); // Utilisation de strtol pour convertir le champ en entier long
 
     if (endptr == field || *endptr != '\0') {
         *ok = 0;
         return 0;
-    }
+    } // Si la conversion a réussi, on met ok à 1 et on retourne la valeur convertie
 
     *ok = 1;
-    return value;
+    return value; 
 }
 
 // Met a jour les statistiques pour une annee donnee, en incrementant
@@ -143,7 +143,7 @@ void update_year_stats(int year, long collision_id, long severity){
         years[index].accident_count = (int)collision_id;
     }
 
-    switch (severity) {
+    switch (severity) { // On met à jour les compteurs d'usagers selon la gravité de l'accident
         case SEVERITY_UNINJURED:
             years[index].uninjured_count++;
             break;
@@ -187,12 +187,12 @@ void process_line(char *line){
     long collision_id = parse_field(fields[1], &ok);
     if (!ok) {
         return;
-    }
+    } // On parse le champ de gravité de l'accident, et on vérifie qu'il est valide
 
     long severity = parse_field(fields[5], &ok);
     if (!ok) {
         return;
-    }
+    } // On met à jour les statistiques pour l'année correspondante
 
     update_year_stats((int)year, collision_id, severity);
 }
@@ -282,12 +282,12 @@ void find_best_worst_year(int metric, int *best_year, int *worst_year){
         if (*best_year == 0 || value < best_value) {
             best_value = value;
             *best_year = years[i].year;
-        }
+        }// On met à jour les meilleures et pires années selon la valeur du critère
 
         if (*worst_year == 0 || value > worst_value) {
             worst_value = value;
             *worst_year = years[i].year;
-        }
+        } // On met à jour les meilleures et pires années selon la valeur du critère
     }
 }
 
