@@ -1,26 +1,24 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "age_data.h" //recupere les constantes et la structure AgeNode
+#include "age_data.h"
 #include "main.h"
-#include "constante.h" //importe les constantes de tt le projet
+#include "constante.h"
 
-#define INPUT_LEN 16                  // taille du tableau 
-#define MAX_BINS (AGE_MAX / 2 + 1)    // Nombre maximal de tranches d'âge possibles
+#define INPUT_LEN 16                  /* taille de la saisie du menu */
+#define MAX_BINS (AGE_MAX / 2 + 1)    /* tranche min = 2 ans */
 
-#define CHART_HEIGHT 20               // hauteur du graphique (en lignes)
+#define CHART_HEIGHT 20               /* hauteur du graphique (en lignes) */
 
-/
-#define NB_BIN_SIZES 3                // tailles de tranches proposees dans le menu 
-#define DEFAULT_BIN_INDEX 1           // 5 ans par defaut
+/* tailles de tranches proposees dans le menu */
+#define NB_BIN_SIZES 3
+#define DEFAULT_BIN_INDEX 1           /* 5 ans par defaut */
 
 /* retour de age_read_int_field */
-#define FIELD_OK      0               //tt est valide
-#define FIELD_EMPTY   1               // case vide (mais pas d'erreur)
-#define FIELD_INVALID 2               //texte corrompu ou illisible 
+#define FIELD_OK      0
+#define FIELD_EMPTY   1
+#define FIELD_INVALID 2
 
-
-//tableaux de correspondance entre indices et texte lisible ou en code couleur pour l'affichage
 char *AGE_TYPE_NAMES[NB_USER_TYPES]  = {"Conducteur", "Passager", "Pieton"};
 char *AGE_GENDER_NAMES[NB_GENDERS]   = {"Homme", "Femme", "Non releve"};
 
@@ -28,7 +26,7 @@ char *AGE_GENDER_NAMES[NB_GENDERS]   = {"Homme", "Femme", "Non releve"};
 char *AGE_TYPE_COLORS[NB_USER_TYPES]  = {ANSI_BRIGHT_GREEN, ANSI_YELLOW, ANSI_BRIGHT_MAGENTA};
 char *AGE_GENDER_COLORS[NB_GENDERS]   = {ANSI_BRIGHT_CYAN, ANSI_BRIGHT_RED, ANSI_WHITE};
 
-int   AGE_BIN_SIZES[NB_BIN_SIZES]    = {2, 5, 10};                  //tableau d'entier pour les calculs et regrouper les maillons par tranche
+int   AGE_BIN_SIZES[NB_BIN_SIZES]    = {2, 5, 10};
 char *AGE_BIN_NAMES[NB_BIN_SIZES]    = {"2 ans", "5 ans", "10 ans"};
 
 /* ----- Lecture des donnees ----- */
