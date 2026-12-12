@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include "age_data.h"
-#include "main.h"
 #include "constante.h"
 
 #define INPUT_LEN 16                  /* taille de la saisie du menu */

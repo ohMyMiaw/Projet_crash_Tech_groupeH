@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include "crash_data.h"
-#include "main.h"
 #include "constante.h"
 
 /* Colonnes du CSV :

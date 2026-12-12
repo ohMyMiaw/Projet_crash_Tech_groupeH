@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include "year_data.h"
 #include <string.h>
-#include "main.h"
 #include "constante.h"
 
 YearStats years[NB_YEARS];
